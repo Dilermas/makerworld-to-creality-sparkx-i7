@@ -1,0 +1,69 @@
+{
+  "manifest_version": 3,
+  "name": "MakerWorld to Creality SPARKX i7",
+  "version": "1.0.0",
+  "description": "Convert MakerWorld print profiles into Creality Print projects for the Creality SPARKX i7, right in your browser.",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_title": "MakerWorld to Creality SPARKX i7",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png"
+    }
+  },
+  "permissions": [
+    "downloads",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://makerworld.com/*",
+    "https://makerworld.com.cn/*"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://makerworld.com/*",
+        "https://makerworld.com.cn/*"
+      ],
+      "js": [
+        "lib/jszip.min.js",
+        "cx_settings.js",
+        "u1_download_settings.js",
+        "cx_engine.js",
+        "converter.js",
+        "u1_error_report.js",
+        "u1_output_download.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/*",
+        "assets/cx/*",
+        "assets/cx/machine/*",
+        "assets/cx/process/*",
+        "assets/cx/filament/*",
+        "injected.js"
+      ],
+      "matches": [
+        "https://makerworld.com/*",
+        "https://makerworld.com.cn/*"
+      ]
+    }
+  ]
+}

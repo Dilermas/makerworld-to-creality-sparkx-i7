@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MakerWorld to Creality SPARKX i7</title>
+  <link rel="icon" href="assets/icons/icon32.png">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <img src="assets/icons/icon128.png" alt="" width="56" height="56">
+    <div>
+      <h1>MakerWorld to Creality SPARKX i7</h1>
+      <p class="sub" data-i18n="subtitle">Converte perfis do MakerWorld e projetos do Bambu Studio em projetos do Creality Print para a SPARKX i7.</p>
+    </div>
+    <span class="version" id="version"></span>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2 data-i18n="printerTitle">Impressora</h2>
+      <div class="grid">
+        <label class="field">
+          <span data-i18n="nozzle">Bico</span>
+          <select id="nozzle">
+            <option value="auto" data-i18n="nozzleAuto">Igual ao do projeto (padrão 0.4)</option>
+            <option value="0.2">0.2 mm</option>
+            <option value="0.4">0.4 mm</option>
+            <option value="0.6">0.6 mm</option>
+            <option value="0.8">0.8 mm</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="processTitle">Perfil de impressão</h2>
+      <div class="radios">
+        <label class="radio">
+          <input type="radio" name="printProfileMode" value="preserve">
+          <span>
+            <b data-i18n="preserveTitle">Manter o perfil do autor</b> <em class="tag" data-i18n="recommended">recomendado</em><br>
+            <small data-i18n="preserveHelp">Usa o perfil Standard da SPARKX i7 com a mesma altura de camada do projeto e aplica por cima tudo o que o autor mudou.</small>
+          </span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="printProfileMode" value="force">
+          <span>
+            <b data-i18n="forceTitle">Sempre usar este perfil da SPARKX i7:</b>
+            <select id="forcedLayerHeight"></select>
+          </span>
+        </label>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="keepAuthorSettings">
+        <span>
+          <b data-i18n="keepAuthorTitle">Aplicar os ajustes do autor</b><br>
+          <small data-i18n="keepAuthorHelp">Qualidade, resistência (paredes, preenchimento, topo/fundo), suporte, velocidades, costura e demais ajustes que o autor mudou no projeto. Temperaturas, ventoinhas, retração, torre de purga e acelerações ficam sempre com os valores de fábrica da SPARKX i7.</small>
+        </span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="filamentTitle">Filamentos</h2>
+      <p class="help" data-i18n="filamentHelp">O projeto do autor cita perfis de filamento da Bambu, que o Creality Print não tem. Cada filamento entra com a cor do autor e o perfil Creality do mesmo material (PLA, PLA Silk, PLA Matte, PETG, TPU…). Troque pelo seu filamento no fatiador.</p>
+      <label class="check">
+        <input type="checkbox" id="padFilaments">
+        <span><b data-i18n="padTitle">Completar até 4 filamentos</b><br>
+        <small data-i18n="padHelp">Uma por entrada do CFS. Desligado, o projeto fica só com as cores do autor.</small></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="adjustTitle">Ajustes automáticos</h2>
+      <label class="check">
+        <input type="checkbox" id="fixPlatePositions">
+        <span><b data-i18n="platesTitle">Reposicionar placas</b><br>
+        <small data-i18n="platesHelp">Quando o projeto foi feito para uma mesa de outro tamanho (A1 mini, H2D, H2S…), leva cada placa para a mesa de 260 × 260 mm da SPARKX i7.</small></span>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="forceExcludeObject">
+        <span><b data-i18n="excludeTitle">Ativar “Excluir objeto”</b><br>
+        <small data-i18n="excludeHelp">Permite cancelar uma peça no meio da impressão pela tela da impressora.</small></span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="downloadTitle">Download do arquivo convertido</h2>
+      <label class="field wide">
+        <span data-i18n="downloadMethod">Método</span>
+        <select id="downloadMethod">
+          <option value="chrome-api" data-i18n="dlStandard">Padrão</option>
+          <option value="chrome-api-force" data-i18n="dlForce">Forçar nome do arquivo (API do Chrome)</option>
+          <option value="native-html" data-i18n="dlNative">Download HTML nativo</option>
+        </select>
+      </label>
+      <small class="help" data-i18n="downloadHelp">Use o padrão. Se o arquivo vier com nome aleatório ou sem “.3mf”, tente “Forçar nome”. Se um gerenciador de downloads reclamar, tente “HTML nativo”.</small>
+    </section>
+
+    <section class="card" id="localCard">
+      <h2 data-i18n="localTitle">Converter um 3MF que já está no computador</h2>
+      <div class="drop" id="drop" tabindex="0">
+        <p data-i18n="dropText">Arraste um arquivo .3mf do MakerWorld / Bambu Studio para cá</p>
+        <button type="button" id="pick" data-i18n="pickButton">Escolher arquivo 3MF</button>
+        <input type="file" id="file" accept=".3mf" hidden>
+      </div>
+      <div id="result" class="result" hidden></div>
+    </section>
+
+    <p class="saved" id="saved" aria-live="polite"></p>
+  </main>
+
+  <footer>
+    <p data-i18n="footer1">Tudo roda no seu navegador: nenhum arquivo é enviado para servidor nenhum.</p>
+    <p><span data-i18n="footer2">Baseado na extensão</span> <a href="https://github.com/Dragon2203/makerworld-to-snapmaker-u1" target="_blank" rel="noopener">MakerWorld to Snapmaker U1</a> (Dragon2203, gwmeek, thadius83) e no fork MakerWorld to FlashForge C5.</p>
+    <p data-i18n="footer3">Sempre confira o projeto no Creality Print antes de imprimir.</p>
+  </footer>
+
+  <script src="lib/jszip.min.js"></script>
+  <script src="cx_settings.js"></script>
+  <script src="u1_download_settings.js"></script>
+  <script src="cx_engine.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
