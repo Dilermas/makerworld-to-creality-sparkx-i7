@@ -1,5 +1,7 @@
 # MakerWorld to Creality SPARKX i7
 
+**[Baixar a última versão / Download the latest release](https://github.com/Dilermas/makerworld-to-creality-sparkx-i7/releases/latest)**
+
 Extensão para Chrome (e outros navegadores Chromium) que converte os perfis de
 impressão do **MakerWorld** e projetos do **Bambu Studio** em projetos nativos do
 **Creality Print** para a **Creality SPARKX i7**.
@@ -37,7 +39,8 @@ não precisa de conta nem de programa extra.
 
 ## Instalação
 
-1. Deixe esta pasta num lugar que não vai apagar.
+1. Baixe o arquivo `.zip` da [última versão](https://github.com/Dilermas/makerworld-to-creality-sparkx-i7/releases/latest)
+   e descompacte num lugar que não vai apagar.
 2. No Chrome, abra `chrome://extensions`.
 3. Ligue **Modo do desenvolvedor** (canto superior direito).
 4. Clique em **Carregar sem compactação** e escolha esta pasta (a que tem o
