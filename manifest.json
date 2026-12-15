@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "MakerWorld to Creality",
-  "version": "2.0.0",
-  "description": "Convert MakerWorld print profiles into Creality Print projects for Creality printers (SPARKX i7, K2, K2 Pro, K2 Plus, K2 SE).",
+  "version": "2.0.1",
+  "description": "Convert MakerWorld print profiles into Creality Print projects for your Creality printer.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "32": "assets/icons/icon32.png",
