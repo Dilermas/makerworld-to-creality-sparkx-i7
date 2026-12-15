@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "MakerWorld to Creality SPARKX i7",
-  "version": "1.0.0",
-  "description": "Convert MakerWorld print profiles into Creality Print projects for the Creality SPARKX i7, right in your browser.",
+  "name": "MakerWorld to Creality",
+  "version": "2.0.0",
+  "description": "Convert MakerWorld print profiles into Creality Print projects for Creality printers (SPARKX i7, K2, K2 Pro, K2 Plus, K2 SE).",
   "icons": {
     "16": "assets/icons/icon16.png",
     "32": "assets/icons/icon32.png",
@@ -10,7 +10,8 @@
     "128": "assets/icons/icon128.png"
   },
   "action": {
-    "default_title": "MakerWorld to Creality SPARKX i7",
+    "default_title": "MakerWorld to Creality",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "assets/icons/icon16.png",
       "32": "assets/icons/icon32.png"
@@ -39,9 +40,9 @@
       ],
       "js": [
         "lib/jszip.min.js",
-        "cx_settings.js",
+        "ck_settings.js",
         "u1_download_settings.js",
-        "cx_engine.js",
+        "ck_engine.js",
         "converter.js",
         "u1_error_report.js",
         "u1_output_download.js",
@@ -54,10 +55,8 @@
     {
       "resources": [
         "assets/*",
-        "assets/cx/*",
-        "assets/cx/machine/*",
-        "assets/cx/process/*",
-        "assets/cx/filament/*",
+        "assets/ck/*/*",
+        "assets/ck/*/*/*",
         "injected.js"
       ],
       "matches": [

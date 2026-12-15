@@ -1,7 +1,7 @@
-// Orquestrador da conversao MakerWorld/Bambu 3MF → Creality SPARKX i7 (Creality Print).
+// Orquestrador da conversao MakerWorld/Bambu 3MF → Creality (Creality Print).
 //
 // Keeps the high-level workflow in one place:
-// O trabalho pesado fica em cx_engine.js; aqui ficam etapas, erros e diagnostico (herdado do MakerWorld to Snapmaker U1).
+// O trabalho pesado fica em ck_engine.js; aqui ficam etapas, erros e diagnostico (herdado do MakerWorld to Snapmaker U1).
 
 const TARGET_FILAMENTS = 4;
 
@@ -139,7 +139,7 @@ const U1_DIAGNOSTIC_STAGE_LABELS = Object.freeze({
     'Parse source project',
 
   [U1_DIAGNOSTIC_STAGES.BUILD_PROJECT]:
-    'Build SPARKX i7 project',
+    'Build project',
 
   [U1_DIAGNOSTIC_STAGES.REWRITE_METADATA]:
     'Rewrite project metadata',
@@ -324,7 +324,7 @@ const U1_STAGE_ERROR_DEFAULTS = Object.freeze({
       U1_ERROR_CODES.PROJECT_BUILD_FAILED,
 
     userMessage:
-      'The Creality SPARKX i7 project could not be created.',
+      'The Creality Print project could not be created.',
 
     userAction:
       'Copy the error report and include it when reporting the problem.',
@@ -1189,7 +1189,7 @@ function getConverterVersion() {
     return chrome.runtime.getManifest().version || 'unknown';
   } catch (error) {
     console.warn(
-      '[CX Converter] Could not read extension version from manifest:',
+      '[CK Converter] Could not read extension version from manifest:',
       error
     );
     return 'unknown';
@@ -1232,7 +1232,7 @@ function copyBinaryInputToLocalUint8Array(input) {
   return localBytes;
 }
 
-// Le um JSON empacotado na extensao (assets/cx/...).
+// Le um JSON empacotado na extensao (assets/ck/...).
 async function loadFFAssetJson(relativePath) {
   const response = await fetch(chrome.runtime.getURL(relativePath));
   if (!response.ok) {
@@ -1241,10 +1241,10 @@ async function loadFFAssetJson(relativePath) {
   return response.json();
 }
 
-// Converte os bytes de um 3MF do MakerWorld/Bambu em um projeto da SPARKX i7.
+// Converte os bytes de um 3MF do MakerWorld/Bambu em um projeto do fatiador.
 // Mantem a mesma assinatura usada pela extensao original (content.js e a
 // pagina de opcoes chamam convertToU1).
-async function convertToSparcxI7Project(inputBuffer, opts = {}) {
+async function convertBrandProject(inputBuffer, opts = {}) {
   const ownsDiagnostics = !(opts?.u1Diagnostics instanceof U1ConversionDiagnostics);
   const diagnostics = ownsDiagnostics ? createU1ConversionDiagnostics() : opts.u1Diagnostics;
   const S = U1_DIAGNOSTIC_STAGES;
@@ -1253,10 +1253,10 @@ async function convertToSparcxI7Project(inputBuffer, opts = {}) {
     diagnostics.startStage(S.INITIALIZE, getU1DiagnosticStageLabel(S.INITIALIZE));
     diagnostics.setMetadata({
       converterVersion: getConverterVersion(),
-      engineVersion: globalThis.CXEngine?.ENGINE_VERSION || 'missing',
+      engineVersion: globalThis.CKEngine?.ENGINE_VERSION || 'missing',
       inputBytes: Number(inputBuffer?.byteLength) || null,
     });
-    if (!globalThis.CXEngine) throw new Error('cx_engine.js was not loaded');
+    if (!globalThis.CKEngine) throw new Error('ck_engine.js was not loaded');
     diagnostics.completeStage(S.INITIALIZE);
 
     diagnostics.startStage(S.COPY_INPUT, getU1DiagnosticStageLabel(S.COPY_INPUT));
@@ -1271,6 +1271,7 @@ async function convertToSparcxI7Project(inputBuffer, opts = {}) {
       forcedLayerHeight: opts.forcedLayerHeight,
       keepAuthorSettings: opts.keepAuthorSettings,
       padFilaments: opts.padFilaments,
+      filamentPresetMode: opts.filamentPresetMode,
       fixPlatePositions: opts.fixPlatePositions,
       forceExcludeObject: opts.forceExcludeObject,
     };
@@ -1283,7 +1284,7 @@ async function convertToSparcxI7Project(inputBuffer, opts = {}) {
     throwU1SimulatedFault(opts?.u1TestFault, 'project-build-failure', 'Simulated project build failure.');
 
     diagnostics.startStage(S.BUILD_PROJECT, getU1DiagnosticStageLabel(S.BUILD_PROJECT));
-    const result = await globalThis.CXEngine.convertToSparcxI7(localInput, engineOptions, {
+    const result = await globalThis.CKEngine.convertProject(localInput, engineOptions, {
       JSZip,
       loadJson: loadFFAssetJson,
     });
@@ -1300,7 +1301,7 @@ async function convertToSparcxI7Project(inputBuffer, opts = {}) {
 
     if (opts.debugReport !== false) {
       console.groupCollapsed(
-        `[CX Converter] ${result.report.source?.printer || '?'} → ${result.report.target?.printer} · ${result.report.target?.process}`
+        `[CK Converter] ${result.report.source?.printer || '?'} → ${result.report.target?.printer} · ${result.report.target?.process}`
       );
       console.log('Report:', result.report);
       // info (e nao warn): avisos de conversao nao sao erros da extensao
@@ -1318,7 +1319,7 @@ async function convertToSparcxI7Project(inputBuffer, opts = {}) {
       try {
         opts.onProjectReport(result.report);
       } catch (reportError) {
-        console.warn('[CX Converter] Project report callback failed:', reportError);
+        console.warn('[CK Converter] Project report callback failed:', reportError);
       }
     }
 
@@ -1338,4 +1339,4 @@ async function convertToSparcxI7Project(inputBuffer, opts = {}) {
   }
 }
 
-const convertToU1 = convertToSparcxI7Project;
+const convertToU1 = convertBrandProject;

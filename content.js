@@ -1,6 +1,6 @@
-// MakerWorld → Creality SPARKX i7 (Creality Print) content script
+// MakerWorld → Creality (Creality Print) content script
 // Baseado na extensao "MakerWorld to Snapmaker U1" (Dragon2203, gwmeek, thadius83).
-// A conversao roda toda no navegador via converter.js + cx_engine.js + JSZip.
+// A conversao roda toda no navegador via converter.js + ck_engine.js + JSZip.
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
@@ -17,7 +17,7 @@ const BUTTON_ICON_PATHS = {
 
 function createButtonIconSvg(state) {
   const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
-  svg.classList.add(`cx-convert-button__icon-${state}`);
+  svg.classList.add(`ck-convert-button__icon-${state}`);
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('focusable', 'false');
 
@@ -36,28 +36,55 @@ function createButtonIconSvg(state) {
   // Keep the value identical to options.js.
   const ENABLE_U1_FAULT_SIMULATION = false;
 
-  const SETTING_DEFAULTS = CX_SETTING_DEFAULTS;
+  const SETTING_DEFAULTS = CK_SETTING_DEFAULTS;
 
   // Textos do botao: portugues quando o MakerWorld estiver em portugues.
   const UI_PT = /^pt/i.test(
     document.documentElement.lang || navigator.language || ''
   );
 
+  // Modelo escolhido nas opcoes (lista em CK_BRAND.models): aparece no botao.
+  let ckPrinterModel = SETTING_DEFAULTS.printerModel;
+  const ckModelShort = () => ckBrandModel(ckPrinterModel).label;
+  const ckModelFull = () => (ckModelShort().startsWith(CK_BRAND.vendor) ? '' : CK_BRAND.vendor + ' ') + ckModelShort();
+
   const UI_TEXT = UI_PT
     ? {
-        printerTab: 'Creality SPARKX i7',
-        ready: 'Converter para Creality SPARKX i7',
+        printerTab: CK_BRAND.vendor,
+        get ready() { return 'Converter para ' + ckModelFull(); },
         converting: 'Convertendo perfil',
-        success: 'Projeto da SPARKX i7 pronto',
+        get success() { return 'Projeto da ' + ckModelShort() + ' pronto'; },
         error: 'Falha na conversão',
       }
     : {
-        printerTab: 'Creality SPARKX i7',
-        ready: 'Convert to Creality SPARKX i7',
+        printerTab: CK_BRAND.vendor,
+        get ready() { return 'Convert to ' + ckModelFull(); },
         converting: 'Converting profile',
-        success: 'SPARKX i7 project ready',
+        get success() { return ckModelShort() + ' project ready'; },
         error: 'Conversion failed',
       };
+
+  function ckApplyPrinterModel(model) {
+    if (!model || model === ckPrinterModel || !CK_BRAND.models.some(m => m.id === model)) return;
+    const before = UI_TEXT.ready;
+    ckPrinterModel = model;
+    document.querySelectorAll('.ck-convert-button__label').forEach((el) => {
+      if (el.textContent === before) el.textContent = UI_TEXT.ready;
+    });
+    document.querySelectorAll('.ck-chip').forEach((el) => { el.title = UI_TEXT.ready; });
+    document.querySelectorAll('.ck-chip__text').forEach((el) => { el.textContent = ckModelFull(); });
+  }
+
+  try {
+    chrome.storage.sync.get({ printerModel: SETTING_DEFAULTS.printerModel }, (r) => {
+      if (!chrome.runtime?.lastError) ckApplyPrinterModel(r && r.printerModel);
+    });
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'sync' && changes.printerModel) ckApplyPrinterModel(changes.printerModel.newValue);
+    });
+  } catch (error) {
+    console.warn('[CK Extension] Could not read the printer model setting:', error);
+  }
 
   let u1ModeActive       = false;
   let injectedSlide      = null;
@@ -108,7 +135,7 @@ function createButtonIconSvg(state) {
           chrome.storage.sync.get(defaults, (result) => {
             if (chrome.runtime?.lastError) {
               console.warn(
-                '[CX Extension] sync storage read failed, using defaults:',
+                '[CK Extension] sync storage read failed, using defaults:',
                 chrome.runtime.lastError.message
               );
               resolve({ ...defaults });
@@ -121,13 +148,13 @@ function createButtonIconSvg(state) {
       }
     } catch (error) {
       console.warn(
-        '[CX Extension] sync storage read failed, using defaults:',
+        '[CK Extension] sync storage read failed, using defaults:',
         error
       );
     }
 
     console.warn(
-      '[CX Extension] extension sync storage unavailable, using defaults'
+      '[CK Extension] extension sync storage unavailable, using defaults'
     );
 
     return { ...defaults };
@@ -159,7 +186,7 @@ function createButtonIconSvg(state) {
                   chrome.runtime?.lastError
                 ) {
                   console.warn(
-                    '[CX Extension] sync storage write failed:',
+                    '[CK Extension] sync storage write failed:',
                     chrome.runtime.lastError.message
                   );
 
@@ -175,7 +202,7 @@ function createButtonIconSvg(state) {
       }
     } catch (error) {
       console.warn(
-        '[CX Extension] sync storage write failed:',
+        '[CK Extension] sync storage write failed:',
         error
       );
     }
@@ -283,7 +310,7 @@ function createButtonIconSvg(state) {
           chrome.storage.local.get(defaults, (result) => {
             if (chrome.runtime?.lastError) {
               console.warn(
-                '[CX Extension] local storage read failed, using defaults:',
+                '[CK Extension] local storage read failed, using defaults:',
                 chrome.runtime.lastError.message
               );
               resolve({ ...defaults });
@@ -296,21 +323,21 @@ function createButtonIconSvg(state) {
       }
     } catch (error) {
       console.warn(
-        '[CX Extension] local storage read failed, using defaults:',
+        '[CK Extension] local storage read failed, using defaults:',
         error
       );
     }
 
     console.warn(
-      '[CX Extension] extension local storage unavailable, using defaults'
+      '[CK Extension] extension local storage unavailable, using defaults'
     );
 
     return { ...defaults };
   }
 
   // ── Styles ────────────────────────────────────────────────────────────────────
-  const __cxStyle = document.createElement('style');
-  __cxStyle.textContent = `
+  const __ckStyle = document.createElement('style');
+  __ckStyle.textContent = `
     @keyframes convert-spin {
       to { transform: rotate(360deg); }
     }
@@ -330,7 +357,7 @@ function createButtonIconSvg(state) {
       75%     { transform: translateX(-1px); }
     }
 
-    .cx-btn {
+    .ck-btn {
       position: relative;
       overflow: hidden;
       display: flex !important;
@@ -340,14 +367,14 @@ function createButtonIconSvg(state) {
       margin: 0;
       padding: 0;
     }
-    .cx-convert-button__progress {
+    .ck-convert-button__progress {
       position: absolute; inset: 0; z-index: 1; pointer-events: none;
       opacity: 0; transform: translateX(-100%);
       background: linear-gradient(90deg,
         transparent 0%, rgba(255,255,255,.06) 25%,
         rgba(255,255,255,.22) 50%, rgba(255,255,255,.06) 75%, transparent 100%);
     }
-    .cx-convert-button__content {
+    .ck-convert-button__content {
       position: relative;
       z-index: 2;
       display: grid;
@@ -356,73 +383,94 @@ function createButtonIconSvg(state) {
       width: 100%;
       white-space: nowrap;
     }
-    .cx-convert-button__content::after {
+    .ck-convert-button__content::after {
       content: '';
       grid-column: 3;
       width: 29px;
       height: 20px;
     }
-    .cx-convert-button__icon {
+    .ck-chip__caret { font-size: 11px; opacity: .8; }
+    .ck-model-menu__sep { height: 1px; margin: 6px 4px; background: rgba(0,0,0,.10); }
+    .ck-model-menu {
+      position: fixed; z-index: 2147483000;
+      min-width: 210px; padding: 6px;
+      background: #fff; color: #222;
+      border: 1px solid rgba(0,0,0,.12); border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.22);
+      font: 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .ck-model-menu__title {
+      padding: 6px 10px 4px; font-size: 12px; color: #777;
+    }
+    .ck-model-menu__item {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      width: 100%; height: auto; min-height: 0; margin: 0; padding: 8px 10px; border: 0; border-radius: 6px;
+      background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+    }
+    .ck-model-menu__item:hover { background: rgba(0,184,0,.10); }
+    .ck-model-menu__item[aria-checked="true"] { font-weight: 600; color: rgb(0,140,0); }
+    .ck-model-menu__item small { color: #888; font-weight: 400; }
+    .ck-convert-button__icon {
       grid-column: 1;
       justify-self: end;
       display: grid; width: 20px; height: 20px; place-items: center;
     }
-    .cx-convert-button__label {
+    .ck-convert-button__label {
       grid-column: 2;
       min-width: 0;
       text-align: center;
     }
-    .cx-convert-button__icon svg { grid-area: 1 / 1; width: 20px; height: 20px; }
-    .cx-convert-button__icon-loading,
-    .cx-convert-button__icon-success,
-    .cx-convert-button__icon-error { display: none; }
+    .ck-convert-button__icon svg { grid-area: 1 / 1; width: 20px; height: 20px; }
+    .ck-convert-button__icon-loading,
+    .ck-convert-button__icon-success,
+    .ck-convert-button__icon-error { display: none; }
 
     /* Converting */
-    .cx-btn.is-converting .cx-convert-button__icon-ready   { display: none; }
-    .cx-btn.is-converting .cx-convert-button__icon-loading {
+    .ck-btn.is-converting .ck-convert-button__icon-ready   { display: none; }
+    .ck-btn.is-converting .ck-convert-button__icon-loading {
       display: block; animation: convert-spin .9s linear infinite;
     }
-    .cx-btn.is-converting .cx-convert-button__progress {
+    .ck-btn.is-converting .ck-convert-button__progress {
       opacity: 1; animation: convert-progress-sweep 1.8s ease-in-out infinite;
     }
 
     /* Success */
-    .cx-btn.is-success .cx-convert-button__icon-ready   { display: none; }
-    .cx-btn.is-success .cx-convert-button__icon-success {
+    .ck-btn.is-success .ck-convert-button__icon-ready   { display: none; }
+    .ck-btn.is-success .ck-convert-button__icon-success {
       display: block; animation: convert-success-pop 280ms ease-out;
     }
 
     /* Error */
-    .cx-btn.is-error .cx-convert-button__icon-ready { display: none; }
-    .cx-btn.is-error .cx-convert-button__icon-error {
+    .ck-btn.is-error .ck-convert-button__icon-ready { display: none; }
+    .ck-btn.is-error .ck-convert-button__icon-error {
       display: block; animation: convert-error-shake 360ms ease-in-out;
     }
 
     /* Botao alternativo ao lado dos filtros (layout do MakerWorld sem abas) */
-    .cx-chip {
+    .ck-chip {
       display: inline-flex !important;
       align-items: center;
       gap: 6px;
       cursor: pointer;
     }
-    .cx-chip__dot {
+    .ck-chip__dot {
       display: none;
     }
-    .cx-chip[aria-pressed="true"] {
+    .ck-chip[aria-pressed="true"] {
       background: rgba(0, 184, 0, 0.04) !important;
       border: 1px solid rgba(0, 184, 0, 0.6) !important;
       color: rgb(0, 184, 0) !important;
     }
-    .cx-chip[aria-pressed="true"] .cx-chip__dot { background: #fff; }
+    .ck-chip[aria-pressed="true"] .ck-chip__dot { background: #fff; }
 
     @media (prefers-reduced-motion: reduce) {
-      .cx-convert-button__progress,
-      .cx-convert-button__icon-loading,
-      .cx-convert-button__icon-success,
-      .cx-convert-button__icon-error { animation: none !important; }
+      .ck-convert-button__progress,
+      .ck-convert-button__icon-loading,
+      .ck-convert-button__icon-success,
+      .ck-convert-button__icon-error { animation: none !important; }
     }
   `;
-  (document.head || document.documentElement).appendChild(__cxStyle);
+  (document.head || document.documentElement).appendChild(__ckStyle);
 
   // Inject injected.js into MAIN world (fetch interceptor)
   const script = document.createElement('script');
@@ -506,7 +554,7 @@ function createButtonIconSvg(state) {
     const hasConverterUi =
       Boolean(
         candidate.querySelector(
-          '.cx-convert-button__label'
+          '.ck-convert-button__label'
         )
       );
 
@@ -613,18 +661,18 @@ function createButtonIconSvg(state) {
     if (
       !label ||
       !label.querySelector(
-        '.cx-convert-button__label'
+        '.ck-convert-button__label'
       )
     ) {
       return false;
     }
 
     const originalText =
-      label.dataset.cxOrigText ||
+      label.dataset.ckOrigText ||
       'Open in Bambu Studio';
 
     label.classList.remove(
-      'cx-btn',
+      'ck-btn',
       'is-converting',
       'is-success',
       'is-error'
@@ -661,23 +709,23 @@ function createButtonIconSvg(state) {
   // All elements are created through DOM APIs; no HTML strings are parsed.
   function ensureButtonUI(btn) {
     const label = btn.querySelector('span');
-    if (!label || label.querySelector('.cx-convert-button__label')) return;
+    if (!label || label.querySelector('.ck-convert-button__label')) return;
 
-    label.dataset.cxOrigText =
+    label.dataset.ckOrigText =
       label.textContent.trim() || 'Open in Bambu Studio';
 
-    label.classList.add('cx-btn');
+    label.classList.add('ck-btn');
     _btnState = null;
 
     const progress = document.createElement('span');
-    progress.className = 'cx-convert-button__progress';
+    progress.className = 'ck-convert-button__progress';
     progress.setAttribute('aria-hidden', 'true');
 
     const content = document.createElement('span');
-    content.className = 'cx-convert-button__content';
+    content.className = 'ck-convert-button__content';
 
     const icon = document.createElement('span');
-    icon.className = 'cx-convert-button__icon';
+    icon.className = 'ck-convert-button__icon';
     icon.setAttribute('aria-hidden', 'true');
 
     icon.append(
@@ -688,7 +736,7 @@ function createButtonIconSvg(state) {
     );
 
     const buttonLabel = document.createElement('span');
-    buttonLabel.className = 'cx-convert-button__label';
+    buttonLabel.className = 'ck-convert-button__label';
     buttonLabel.textContent = UI_TEXT.ready;
 
     content.append(icon, buttonLabel);
@@ -704,7 +752,7 @@ function createButtonIconSvg(state) {
 
     const labelEl =
       label.querySelector(
-        '.cx-convert-button__label'
+        '.ck-convert-button__label'
       );
 
     const expectedText =
@@ -829,7 +877,7 @@ function createButtonIconSvg(state) {
 
     window.postMessage(
       {
-        __cxSetMode:
+        __ckSetMode:
           active,
       },
       '*'
@@ -883,6 +931,137 @@ function createButtonIconSvg(state) {
     }
   }
 
+  // ── Escolha do modelo (seta dentro do botao) ─────────────────────────────────
+  const CK_MODELS = CK_BRAND.models.map(m => [m.id, m.label, m.bed]);
+  let ckModelMenu = null;
+
+  function ckSetMode(on) {
+    if (isConverting) return;
+    if ((u1ModeActive === true) !== on) setU1Mode(on);
+    updateU1FilterChip(document.querySelector('[data-ck-chip]'));
+    if (on) {
+      // Avisa as outras extensoes de conversao (C5, Kobra X, U1...)
+      // para desligarem o botao delas, como acontecia com as abas.
+      document.documentElement.setAttribute('data-mw-converter-active', 'ck');
+      document.dispatchEvent(new Event('mw-converter-active'));
+      turnOffSnapmakerU1Extension();
+    }
+  }
+
+  function ckCloseModelMenu() {
+    if (ckModelMenu) ckModelMenu.remove();
+    ckModelMenu = null;
+  }
+
+  function ckOpenModelMenu(anchor) {
+    ckCloseModelMenu();
+    const menu = document.createElement('div');
+    menu.className = 'ck-model-menu';
+    menu.setAttribute('role', 'menu');
+
+    const title = document.createElement('div');
+    title.className = 'ck-model-menu__title';
+    title.textContent = UI_PT ? 'Minha impressora' : 'My printer';
+    menu.append(title);
+
+    CK_MODELS.forEach(([value, name, bed]) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'ck-model-menu__item';
+      item.setAttribute('role', 'menuitemradio');
+      const current = u1ModeActive === true && value === ckPrinterModel;
+      item.setAttribute('aria-checked', String(current));
+      item.dataset.ckModel = value;
+      const left = document.createElement('span');
+      left.textContent = (current ? '\u2713 ' : '') + name;
+      const right = document.createElement('small');
+      right.textContent = bed;
+      item.append(left, right);
+      menu.append(item);
+    });
+
+    if (u1ModeActive === true) {
+      const sep = document.createElement('div');
+      sep.className = 'ck-model-menu__sep';
+      const off = document.createElement('button');
+      off.type = 'button';
+      off.className = 'ck-model-menu__item';
+      off.setAttribute('role', 'menuitem');
+      off.dataset.ckModel = 'off';
+      off.textContent = UI_PT ? 'Desligar a conversão' : 'Turn conversion off';
+      menu.append(sep, off);
+    }
+
+    document.body.append(menu);
+    const r = anchor.getBoundingClientRect();
+    const w = menu.offsetWidth;
+    const h = menu.offsetHeight;
+    let left = Math.min(r.left, window.innerWidth - w - 8);
+    left = Math.max(8, left);
+    let top = r.bottom + 8;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    ckModelMenu = menu;
+  }
+
+  // Na janela e em captura: roda antes do MakerWorld e do resto da extensao,
+  // para o clique na seta nao iniciar a conversao.
+  window.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    const item = target.closest('.ck-model-menu__item');
+    if (item) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const model = item.dataset.ckModel;
+      ckCloseModelMenu();
+      if (model === 'off') {
+        ckSetMode(false);
+        return;
+      }
+      ckApplyPrinterModel(model);
+      ckSetMode(true);
+      try {
+        chrome.storage.sync.set({ printerModel: model });
+      } catch (error) {
+        console.warn('[CK Extension] Could not save the printer model:', error);
+      }
+      return;
+    }
+
+    if (target.closest('.ck-model-menu')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    const caret = target.closest('[data-ck-model-caret]');
+    if (caret) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (isConverting) return;
+      if (ckModelMenu) ckCloseModelMenu();
+      else ckOpenModelMenu(caret);
+      return;
+    }
+
+    ckCloseModelMenu();
+  }, true);
+
+  ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((type) => {
+    window.addEventListener(type, (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target && target.closest('[data-ck-model-caret], .ck-model-menu')) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+  });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') ckCloseModelMenu(); }, true);
+  window.addEventListener('scroll', ckCloseModelMenu, true);
+  window.addEventListener('resize', ckCloseModelMenu);
+
   // ── Button click interception ─────────────────────────────────────────────────
 
   // Reset a previous success/error result when the user interacts with
@@ -898,9 +1077,9 @@ function createButtonIconSvg(state) {
     }
 
     if (e.target.closest('span.primaryButton')) return;
-    if (e.target.closest('[data-cx-slide]')) return;
-    if (e.target.closest('[data-cx-chip]')) return;
-    if (e.target.closest('[data-cx-error-menu]')) return;
+    if (e.target.closest('[data-ck-slide]')) return;
+    if (e.target.closest('[data-ck-chip]')) return;
+    if (e.target.closest('[data-ck-error-menu]')) return;
 
     const btn =
       findButton();
@@ -1338,7 +1517,7 @@ function createButtonIconSvg(state) {
 
       diagnostics.setMetadata({
         targetSlicer:
-          'Creality Print',
+          CK_BRAND.slicer,
 
         printerModel:
           currentSettings.printerModel,
@@ -1392,7 +1571,7 @@ function createButtonIconSvg(state) {
         ).replace(/\.3mf$/i, '');
 
       const outName =
-        baseName + '-SPARKXi7.3mf';
+        baseName + '-' + ckBrandModel(currentSettings.printerModel || ckPrinterModel).label.replace(/\s+/g, '') + '.3mf';
 
       await downloadU1Output({
         converted,
@@ -1477,7 +1656,7 @@ function createButtonIconSvg(state) {
           '';
 
         console.warn(
-          '[CX Extension] Could not build the copy-ready error report:',
+          '[CK Extension] Could not build the copy-ready error report:',
           reportError
         );
       }
@@ -1497,7 +1676,7 @@ function createButtonIconSvg(state) {
         );
       } catch (dropdownError) {
         console.warn(
-          '[CX Extension] Could not display the error dropdown:',
+          '[CK Extension] Could not display the error dropdown:',
           dropdownError
         );
       }
@@ -1523,7 +1702,7 @@ function createButtonIconSvg(state) {
 
         window.postMessage(
           {
-            __cxCancelCapture:
+            __ckCancelCapture:
               true,
           },
           '*'
@@ -1754,19 +1933,19 @@ function createButtonIconSvg(state) {
       }
       
       function cleanup() {
-        window.removeEventListener('__cx_3mf',     onFile);
-        window.removeEventListener('__cx_3mf_err', onErr);
+        window.removeEventListener('__ck_3mf',     onFile);
+        window.removeEventListener('__ck_3mf_err', onErr);
       }
 
-      window.addEventListener('__cx_3mf',     onFile);
-      window.addEventListener('__cx_3mf_err', onErr);
-      window.postMessage({ __cxStartCapture: true }, '*');
+      window.addEventListener('__ck_3mf',     onFile);
+      window.addEventListener('__ck_3mf_err', onErr);
+      window.postMessage({ __ckStartCapture: true }, '*');
 
       setTimeout(() => {
         clickNativeDownload().catch((err) => {
           clearTimeout(timer);
           cleanup();
-          window.postMessage({ __cxCancelCapture: true }, '*');
+          window.postMessage({ __ckCancelCapture: true }, '*');
           reject(err);
         });
       }, 100);
@@ -1822,7 +2001,7 @@ function createButtonIconSvg(state) {
       knownPopups.find(
         popup =>
           popup.hasAttribute(
-            'data-cx-error-dropdown'
+            'data-ck-error-dropdown'
           )
       );
 
@@ -2077,7 +2256,7 @@ function createButtonIconSvg(state) {
         );
     } catch (error) {
       console.warn(
-        '[CX Extension] Could not read MakerWorld action preference:',
+        '[CK Extension] Could not read MakerWorld action preference:',
         error
       );
     }
@@ -2104,7 +2283,7 @@ function createButtonIconSvg(state) {
       }
     } catch (error) {
       console.warn(
-        '[CX Extension] Could not restore MakerWorld action preference:',
+        '[CK Extension] Could not restore MakerWorld action preference:',
         error
       );
     }
@@ -2297,7 +2476,7 @@ function createButtonIconSvg(state) {
           .map(node => node.cloneNode(true)),
       dataU1ErrorMenu:
         entry.getAttribute(
-          'data-cx-error-menu'
+          'data-ck-error-menu'
         ),
     }));
   }
@@ -2316,11 +2495,11 @@ function createButtonIconSvg(state) {
 
       if (saved.dataU1ErrorMenu === null) {
         entry.removeAttribute(
-          'data-cx-error-menu'
+          'data-ck-error-menu'
         );
       } else {
         entry.setAttribute(
-          'data-cx-error-menu',
+          'data-ck-error-menu',
           saved.dataU1ErrorMenu
         );
       }
@@ -2533,7 +2712,7 @@ function createButtonIconSvg(state) {
         await openMakerWorldDropdown(btn);
     } catch (openError) {
       console.warn(
-        '[CX Extension] Could not open error dropdown:',
+        '[CK Extension] Could not open error dropdown:',
         openError
       );
 
@@ -2549,7 +2728,7 @@ function createButtonIconSvg(state) {
       nativeEntries.length < 2
     ) {
       console.warn(
-        '[CX Extension] MakerWorld dropdown entries could not be identified.'
+        '[CK Extension] MakerWorld dropdown entries could not be identified.'
       );
 
       return;
@@ -2568,7 +2747,7 @@ function createButtonIconSvg(state) {
       )
     ) {
       console.warn(
-        '[CX Extension] MakerWorld dropdown menu container could not be identified.'
+        '[CK Extension] MakerWorld dropdown menu container could not be identified.'
       );
 
       return;
@@ -2590,7 +2769,7 @@ function createButtonIconSvg(state) {
       ].cloneNode(true);
 
     reportEntry.setAttribute(
-      'data-cx-error-clone',
+      'data-ck-error-clone',
       '1'
     );
 
@@ -2665,11 +2844,11 @@ function createButtonIconSvg(state) {
 
     const previousDropdownMarker =
       dropdown.getAttribute(
-        'data-cx-error-dropdown'
+        'data-ck-error-dropdown'
       );
 
     dropdown.setAttribute(
-      'data-cx-error-dropdown',
+      'data-ck-error-dropdown',
       '1'
     );
 
@@ -2684,7 +2863,7 @@ function createButtonIconSvg(state) {
 
         const value =
           entries[2].querySelector(
-            '[data-cx-report-value]'
+            '[data-ck-report-value]'
           );
 
         if (value) {
@@ -2697,7 +2876,7 @@ function createButtonIconSvg(state) {
 
     entries.forEach(entry => {
       entry.setAttribute(
-        'data-cx-error-menu',
+        'data-ck-error-menu',
         '1'
       );
     });
@@ -2744,7 +2923,7 @@ function createButtonIconSvg(state) {
       );
     reportContent.lastElementChild
       ?.setAttribute(
-        'data-cx-report-value',
+        'data-ck-report-value',
         '1'
       );
 
@@ -2807,11 +2986,11 @@ function createButtonIconSvg(state) {
           null
         ) {
           state.dropdown.removeAttribute(
-            'data-cx-error-dropdown'
+            'data-ck-error-dropdown'
           );
         } else {
           state.dropdown.setAttribute(
-            'data-cx-error-dropdown',
+            'data-ck-error-dropdown',
             state.previousDropdownMarker
           );
         }
@@ -2878,7 +3057,7 @@ function createButtonIconSvg(state) {
       }
 
       console.log(
-        '[CX Extension] clicking:',
+        '[CK Extension] clicking:',
         item.textContent
           .trim()
           .slice(0, 40)
@@ -2960,7 +3139,7 @@ function createButtonIconSvg(state) {
   // mutation.
 
   const U1_WINDOW_MESSAGE_SOURCE =
-    'makerworld-to-creality-sparcx-i7';
+    CK_BRAND.repo;
 
   const U1_UI_ADAPTER_VERSION =
     2;
@@ -3131,7 +3310,7 @@ function createButtonIconSvg(state) {
 
     const converterLabel =
       label.querySelector(
-        '.cx-convert-button__label'
+        '.ck-convert-button__label'
       );
 
     if (!converterLabel) {
@@ -3432,7 +3611,7 @@ function createButtonIconSvg(state) {
 
     const title =
       [
-        '[CX Extension] MakerWorld UI Integration',
+        '[CK Extension] MakerWorld UI Integration',
         `Adapter v${report.adapterVersion}`,
         report.summary.code,
       ].join(' · ');
@@ -3519,7 +3698,7 @@ function createButtonIconSvg(state) {
     );
   } catch (error) {
     console.warn(
-      '[CX Extension] Could not watch Debug Report setting changes:',
+      '[CK Extension] Could not watch Debug Report setting changes:',
       error
     );
   }
@@ -3687,7 +3866,7 @@ function createButtonIconSvg(state) {
 
       if (
         slide.hasAttribute(
-          'data-cx-slide'
+          'data-ck-slide'
         )
       ) {
         u1SlideCount++;
@@ -3910,7 +4089,7 @@ function createButtonIconSvg(state) {
 
     return (
       slide.querySelector(
-        '[data-cx-printer-label]'
+        '[data-ck-printer-label]'
       ) ||
       slide.querySelector(
         ':scope > div > div'
@@ -3967,7 +4146,7 @@ function createButtonIconSvg(state) {
 
     const u1Slide =
       wrapper.querySelector(
-        ':scope > [data-cx-slide]'
+        ':scope > [data-ck-slide]'
       );
 
     const u1Inner =
@@ -4021,12 +4200,12 @@ function createButtonIconSvg(state) {
     if (
       !wrapper ||
       wrapper.dataset
-        .cxPrinterDelegated === '1'
+        .ckPrinterDelegated === '1'
     ) {
       return false;
     }
 
-    wrapper.dataset.cxPrinterDelegated =
+    wrapper.dataset.ckPrinterDelegated =
       '1';
 
     wrapper.addEventListener(
@@ -4034,7 +4213,7 @@ function createButtonIconSvg(state) {
       event => {
         const clickedU1Slide =
           event.target.closest(
-            '[data-cx-slide]'
+            '[data-ck-slide]'
           );
 
         if (
@@ -4064,7 +4243,7 @@ function createButtonIconSvg(state) {
 
         const clickedNativeSlide =
           event.target.closest(
-            '.swiper-slide:not([data-cx-slide])'
+            '.swiper-slide:not([data-ck-slide])'
           );
 
         if (
@@ -4110,7 +4289,7 @@ function createButtonIconSvg(state) {
     if (
       !wrapper ||
       !wrapper.isConnected ||
-      !/^cx-[a-z0-9-]{1,80}$/i.test(
+      !/^ck-[a-z0-9-]{1,80}$/i.test(
         normalizedId
       )
     ) {
@@ -4137,7 +4316,7 @@ function createButtonIconSvg(state) {
   function resendPendingU1PrinterSwiperRefreshes() {
     const pendingWrappers =
       document.querySelectorAll(
-        '[data-cx-refresh-id]'
+        '[data-ck-refresh-id]'
       );
 
     for (
@@ -4146,7 +4325,7 @@ function createButtonIconSvg(state) {
     ) {
       const wrapperId =
         String(
-          wrapper.dataset.cxRefreshId ||
+          wrapper.dataset.ckRefreshId ||
           ''
         );
 
@@ -4194,7 +4373,7 @@ function createButtonIconSvg(state) {
 
     const wrapperId =
       [
-        'cx',
+        'ck',
         'repair',
         Date.now().toString(36),
         (
@@ -4202,7 +4381,7 @@ function createButtonIconSvg(state) {
         ).toString(36),
       ].join('-');
 
-    wrapper.dataset.cxRepairId =
+    wrapper.dataset.ckRepairId =
       wrapperId;
 
     u1SwiperRepairResults.set(
@@ -4247,14 +4426,14 @@ function createButtonIconSvg(state) {
 
     const wrapperId =
       [
-        'cx',
+        'ck',
         Date.now().toString(36),
         (
           ++u1SwiperRefreshSequence
         ).toString(36),
       ].join('-');
 
-    wrapper.dataset.cxRefreshId =
+    wrapper.dataset.ckRefreshId =
       wrapperId;
 
     u1SwiperRefreshResults.set(
@@ -4304,7 +4483,7 @@ function createButtonIconSvg(state) {
 
     const existingSlide =
       wrapper.querySelector(
-        ':scope > [data-cx-slide]'
+        ':scope > [data-ck-slide]'
       );
 
     if (existingSlide) {
@@ -4422,10 +4601,10 @@ function createButtonIconSvg(state) {
       slide.className =
         'swiper-slide';
 
-      slide.dataset.cxSlide =
+      slide.dataset.ckSlide =
         '1';
 
-      slide.dataset.cxPrinterOption =
+      slide.dataset.ckPrinterOption =
         '1';
 
       const outer =
@@ -4444,7 +4623,7 @@ function createButtonIconSvg(state) {
       inner.className =
         innerClassName;
 
-      inner.dataset.cxPrinterLabel =
+      inner.dataset.ckPrinterLabel =
         '1';
 
       inner.textContent =
@@ -4557,7 +4736,7 @@ function createButtonIconSvg(state) {
         );
 
       if (
-        !/^cx-[a-z0-9-]{1,80}$/i.test(
+        !/^ck-[a-z0-9-]{1,80}$/i.test(
           wrapperId
         )
       ) {
@@ -4566,8 +4745,8 @@ function createButtonIconSvg(state) {
 
       const markerAttribute =
         isRepairResult
-          ? 'data-cx-repair-id'
-          : 'data-cx-refresh-id';
+          ? 'data-ck-repair-id'
+          : 'data-ck-refresh-id';
 
       const wrapper =
         Array.from(
@@ -4579,9 +4758,9 @@ function createButtonIconSvg(state) {
             (
               isRepairResult
                 ? candidate.dataset
-                    .cxRepairId
+                    .ckRepairId
                 : candidate.dataset
-                    .cxRefreshId
+                    .ckRefreshId
             ) === wrapperId
         );
 
@@ -4615,11 +4794,11 @@ function createButtonIconSvg(state) {
         );
 
         if (
-          wrapper.dataset.cxRepairId ===
+          wrapper.dataset.ckRepairId ===
           wrapperId
         ) {
           delete wrapper.dataset
-            .cxRepairId;
+            .ckRepairId;
         }
       } else {
         u1SwiperRefreshResults.set(
@@ -4628,11 +4807,11 @@ function createButtonIconSvg(state) {
         );
 
         if (
-          wrapper.dataset.cxRefreshId ===
+          wrapper.dataset.ckRefreshId ===
           wrapperId
         ) {
           delete wrapper.dataset
-            .cxRefreshId;
+            .ckRefreshId;
         }
       }
 
@@ -4659,7 +4838,7 @@ function createButtonIconSvg(state) {
     const toggles = Array.from(
       scope.querySelectorAll('button[aria-expanded]')
     ).filter(button =>
-      !button.closest('[data-cx-chip]') &&
+      !button.closest('[data-ck-chip]') &&
       isVisible(button) &&
       (button.compareDocumentPosition(primaryButton) &
         Node.DOCUMENT_POSITION_FOLLOWING)
@@ -4690,9 +4869,9 @@ function createButtonIconSvg(state) {
 
   document.addEventListener('mw-converter-active', () => {
     const owner = document.documentElement.getAttribute('data-mw-converter-active');
-    if (owner === 'cx' || !u1ModeActive || isConverting) return;
+    if (owner === 'ck' || !u1ModeActive || isConverting) return;
     setU1Mode(false);
-    updateU1FilterChip(document.querySelector('[data-cx-chip]'));
+    updateU1FilterChip(document.querySelector('[data-ck-chip]'));
   });
 
   // A extensao MakerWorld to Snapmaker U1 nao conhece o aviso
@@ -4706,7 +4885,7 @@ function createButtonIconSvg(state) {
       try {
         button.click();
       } catch (error) {
-        console.warn('[CX Extension] Could not turn off the Snapmaker U1 extension:', error);
+        console.warn('[CK Extension] Could not turn off the Snapmaker U1 extension:', error);
       }
     });
   }
@@ -4718,10 +4897,10 @@ function createButtonIconSvg(state) {
     const target = event.target instanceof Element ? event.target.closest(SNAPMAKER_U1_BUTTON) : null;
     if (!target || target.getAttribute('aria-pressed') === 'true') return;
     setU1Mode(false);
-    updateU1FilterChip(document.querySelector('[data-cx-chip]'));
+    updateU1FilterChip(document.querySelector('[data-ck-chip]'));
   }, true);
 
-  // Garantia: enquanto o modo SPARKX i7 estiver ligado, a extensao do U1 fica
+  // Garantia: enquanto a conversao estiver ligado, a extensao do U1 fica
   // desligada, mesmo que tenha sido ligada antes ou por outro caminho.
   setInterval(() => {
     if (u1ModeActive && !isConverting) turnOffSnapmakerU1Extension();
@@ -4731,7 +4910,7 @@ function createButtonIconSvg(state) {
     const found = findU1FilterRow(primaryButton);
     if (!found) return null;
 
-    let chip = found.row.querySelector(':scope > [data-cx-chip]');
+    let chip = found.row.querySelector(':scope > [data-ck-chip]');
 
     if (!chip) {
       isInjecting = true;
@@ -4739,38 +4918,32 @@ function createButtonIconSvg(state) {
       try {
         chip = document.createElement('div');
         chip.className = found.item.className;
-        chip.setAttribute('data-cx-chip', '1');
+        chip.setAttribute('data-ck-chip', '1');
 
         const button = document.createElement('button');
         button.type = 'button';
         button.className = found.template.className;
-        button.classList.add('cx-chip');
+        button.classList.add('ck-chip');
         button.setAttribute('aria-pressed', 'false');
         button.title = UI_TEXT.ready;
 
         const dot = document.createElement('span');
-        dot.className = 'cx-chip__dot';
+        dot.className = 'ck-chip__dot';
         dot.setAttribute('aria-hidden', 'true');
 
         const text = document.createElement('span');
-        text.textContent = UI_TEXT.printerTab;
+        text.className = 'ck-chip__text';
+        text.textContent = ckModelFull();
 
-        button.append(dot, text);
-        button.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (isConverting) return;
-          const turningOn = !u1ModeActive;
-          setU1Mode(turningOn);
-          updateU1FilterChip(chip);
-          if (turningOn) {
-            // Avisa as outras extensoes de conversao (C5, Kobra X, U1...)
-            // para desligarem o botao delas, como acontecia com as abas.
-            document.documentElement.setAttribute('data-mw-converter-active', 'cx');
-            document.dispatchEvent(new Event('mw-converter-active'));
-            turnOffSnapmakerU1Extension();
-          }
-        });
+        const caret = document.createElement('span');
+        caret.className = 'ck-chip__caret';
+        caret.setAttribute('aria-hidden', 'true');
+        caret.textContent = '\u25BE';
+
+        // O clique abre a lista de modelos (tratado na janela, em captura).
+        button.setAttribute('data-ck-model-caret', '1');
+        button.setAttribute('aria-haspopup', 'menu');
+        button.append(dot, text, caret);
 
         chip.append(button);
         found.row.append(chip);
@@ -5016,7 +5189,7 @@ function createButtonIconSvg(state) {
 
     const existingU1Slides =
       wrapper.querySelectorAll(
-        ':scope > [data-cx-slide]'
+        ':scope > [data-ck-slide]'
       );
 
     const labels =
@@ -5024,7 +5197,7 @@ function createButtonIconSvg(state) {
         .filter(
           slide =>
             !slide.hasAttribute(
-              'data-cx-slide'
+              'data-ck-slide'
             )
         )
         .map(
@@ -5069,7 +5242,7 @@ function createButtonIconSvg(state) {
 
     if (existingU1Slides.length > 1) {
       console.warn(
-        '[CX Extension] Multiple SPARKX i7 printer entries detected in the active printer wrapper.'
+        '[CK Extension] Multiple printer entries detected in the active printer wrapper.'
       );
     }
 

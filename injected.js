@@ -5,10 +5,10 @@
 // Runs in MAIN world — wraps window.fetch to intercept MakerWorld's own
 // authenticated f3mf download requests so we inherit auth for free.
 
-console.log('[CX injected] loaded');
+console.log('[CK injected] loaded');
 
-window.__cxModeActive = false;
-window.__cxCapturing  = false;
+window.__ckModeActive = false;
+window.__ckCapturing  = false;
 
 // Incremented whenever a capture is started or cancelled.
 // Async responses from an older capture must never satisfy a newer one.
@@ -17,13 +17,13 @@ let u1CaptureGeneration = 0;
 const _baseFetch = window.fetch;
 window.fetch = function (url, opts) {
   const p = _baseFetch.apply(this, arguments);
-  if (typeof url === 'string' && url.includes('f3mf') && window.__cxCapturing) {
+  if (typeof url === 'string' && url.includes('f3mf') && window.__ckCapturing) {
     const captureGeneration =
       u1CaptureGeneration;
 
-    window.__cxCapturing = false;
+    window.__ckCapturing = false;
 
-    console.log('[CX injected] intercepted f3mf fetch:', url);
+    console.log('[CK injected] intercepted f3mf fetch:', url);
 
     p.then(async (resp) => {
       if (
@@ -32,11 +32,11 @@ window.fetch = function (url, opts) {
       ) {
         return;
       }
-      console.log('[CX injected] f3mf status:', resp.status);
+      console.log('[CK injected] f3mf status:', resp.status);
       if (!resp.ok) {
         window.dispatchEvent(
           new CustomEvent(
-            '__cx_3mf_err',
+            '__ck_3mf_err',
             {
               detail:
                 JSON.stringify({
@@ -77,11 +77,11 @@ window.fetch = function (url, opts) {
       const blobUrl = URL.createObjectURL(
         new Blob([buffer], { type: 'application/octet-stream' })
       );
-      console.log('[CX injected] dispatching __cx_3mf');
+      console.log('[CK injected] dispatching __ck_3mf');
 
       window.dispatchEvent(
         new CustomEvent(
-          '__cx_3mf',
+          '__ck_3mf',
           {
             detail:
               JSON.stringify({
@@ -114,13 +114,13 @@ window.fetch = function (url, opts) {
       }
 
       console.error(
-        '[CX injected] capture error:',
+        '[CK injected] capture error:',
         err
       );
 
       window.dispatchEvent(
         new CustomEvent(
-          '__cx_3mf_err',
+          '__ck_3mf_err',
           {
             detail:
               JSON.stringify({
@@ -148,7 +148,7 @@ window.fetch = function (url, opts) {
 
 // MakerWorld may use XMLHttpRequest instead of fetch for the authenticated
 // /f3mf request. Capture that response as well and pass it through the same
-// __cx_3mf event used by the existing fetch interceptor.
+// __ck_3mf event used by the existing fetch interceptor.
 //
 // Important:
 // The /f3mf response is MakerWorld's small JSON response containing the
@@ -189,7 +189,7 @@ XMLHttpRequest.prototype.send =
 
     // Leave every unrelated XHR completely untouched.
     if (
-      !window.__cxCapturing ||
+      !window.__ckCapturing ||
       !requestUrl.includes('f3mf')
     ) {
       return u1OriginalXhrSend.apply(
@@ -206,7 +206,7 @@ XMLHttpRequest.prototype.send =
         // The conversion may have timed out/cancelled while this request
         // was running, or a newer capture may already have started.
         if (
-          !window.__cxCapturing ||
+          !window.__ckCapturing ||
           captureGeneration !==
             u1CaptureGeneration
         ) {
@@ -215,7 +215,7 @@ XMLHttpRequest.prototype.send =
 
         // Claim this response so another matching request cannot satisfy
         // the same conversion.
-        window.__cxCapturing =
+        window.__ckCapturing =
           false;
 
         if (
@@ -225,7 +225,7 @@ XMLHttpRequest.prototype.send =
           
           window.dispatchEvent(
             new CustomEvent(
-              '__cx_3mf_err',
+              '__ck_3mf_err',
               {
                 detail:
                   JSON.stringify({
@@ -306,7 +306,7 @@ XMLHttpRequest.prototype.send =
             );
 
           console.groupCollapsed(
-            '[CX Download Capture] XMLHttpRequest · ' +
+            '[CK Download Capture] XMLHttpRequest · ' +
             `${this.status} · captured`
           );
 
@@ -333,14 +333,14 @@ XMLHttpRequest.prototype.send =
 
           console.log(
             'Result:',
-            'dispatched __cx_3mf'
+            'dispatched __ck_3mf'
           );
 
           console.groupEnd();
 
           window.dispatchEvent(
             new CustomEvent(
-              '__cx_3mf',
+              '__ck_3mf',
               {
                 detail:
                   JSON.stringify({
@@ -376,13 +376,13 @@ XMLHttpRequest.prototype.send =
           }
 
           console.error(
-            '[CX injected] XHR capture error:',
+            '[CK injected] XHR capture error:',
             err
           );
 
           window.dispatchEvent(
             new CustomEvent(
-              '__cx_3mf_err',
+              '__ck_3mf_err',
               {
                 detail:
                   JSON.stringify({
@@ -443,7 +443,7 @@ XMLHttpRequest.prototype.send =
   };
 
 const U1_WINDOW_MESSAGE_SOURCE =
-  'makerworld-to-creality-sparcx-i7';
+  'makerworld-to-creality-sparkx-i7';
 
 function sendU1MainWorldReady() {
   window.postMessage(
@@ -541,7 +541,7 @@ function refreshU1PrinterSwiper(
   // Only accept the short internal identifiers generated by content.js.
   // Never accept arbitrary selectors or executable values from page messages.
   if (
-    !/^cx-[a-z0-9-]{1,80}$/i.test(
+    !/^ck-[a-z0-9-]{1,80}$/i.test(
       normalizedId
     )
   ) {
@@ -551,11 +551,11 @@ function refreshU1PrinterSwiper(
   const wrapper =
     Array.from(
       document.querySelectorAll(
-        '[data-cx-refresh-id]'
+        '[data-ck-refresh-id]'
       )
     ).find(
       candidate =>
-        candidate.dataset.cxRefreshId ===
+        candidate.dataset.ckRefreshId ===
         normalizedId
     );
 
@@ -660,7 +660,7 @@ function refreshU1PrinterSwiper(
           );
         } catch (error) {
           console.warn(
-            '[CX injected] Delayed printer Swiper refresh failed:',
+            '[CK injected] Delayed printer Swiper refresh failed:',
             error
           );
 
@@ -685,7 +685,7 @@ function refreshU1PrinterSwiper(
     );
   } catch (error) {
     console.warn(
-      '[CX injected] Printer Swiper refresh failed:',
+      '[CK injected] Printer Swiper refresh failed:',
       error
     );
 
@@ -715,7 +715,7 @@ function repairU1PrinterSwiperVisibility(
     String(wrapperId || '');
 
   if (
-    !/^cx-[a-z0-9-]{1,80}$/i.test(
+    !/^ck-[a-z0-9-]{1,80}$/i.test(
       normalizedId
     )
   ) {
@@ -725,11 +725,11 @@ function repairU1PrinterSwiperVisibility(
   const wrapper =
     Array.from(
       document.querySelectorAll(
-        '[data-cx-repair-id]'
+        '[data-ck-repair-id]'
       )
     ).find(
       candidate =>
-        candidate.dataset.cxRepairId ===
+        candidate.dataset.ckRepairId ===
         normalizedId
     );
 
@@ -846,7 +846,7 @@ function repairU1PrinterSwiperVisibility(
           );
         } catch (error) {
           console.warn(
-            '[CX injected] Delayed printer Swiper visibility repair failed:',
+            '[CK injected] Delayed printer Swiper visibility repair failed:',
             error
           );
 
@@ -871,7 +871,7 @@ function repairU1PrinterSwiperVisibility(
     );
   } catch (error) {
     console.warn(
-      '[CX injected] Printer Swiper visibility repair failed:',
+      '[CK injected] Printer Swiper visibility repair failed:',
       error
     );
 
@@ -940,34 +940,34 @@ window.addEventListener('message', (e) => {
   }
 
   if (
-    e.data.__cxSetMode !== undefined
+    e.data.__ckSetMode !== undefined
   ) {
     console.log(
-      '[CX injected] mode set to',
-      e.data.__cxSetMode
+      '[CK injected] mode set to',
+      e.data.__ckSetMode
     );
 
-    window.__cxModeActive =
-      e.data.__cxSetMode;
+    window.__ckModeActive =
+      e.data.__ckSetMode;
   }
 
-  if (e.data.__cxStartCapture) {
+  if (e.data.__ckStartCapture) {
     console.log(
-      '[CX injected] capture armed'
+      '[CK injected] capture armed'
     );
 
     u1CaptureGeneration +=
       1;
 
-    window.__cxCapturing =
+    window.__ckCapturing =
       true;
   }
 
-  if (e.data.__cxCancelCapture) {
+  if (e.data.__ckCancelCapture) {
     u1CaptureGeneration +=
       1;
 
-    window.__cxCapturing =
+    window.__ckCapturing =
       false;
   }
 });
@@ -980,7 +980,7 @@ sendU1MainWorldReady();
 
 // Block any native <a download> clicks while U1 mode is active
 document.addEventListener('click', (e) => {
-  if (!window.__cxModeActive) return;
+  if (!window.__ckModeActive) return;
   const a = e.target.closest('a[download]');
   if (a) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);

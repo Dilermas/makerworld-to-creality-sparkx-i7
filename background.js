@@ -21,7 +21,7 @@ function getU1PendingDownloadStorageKey(
   url
 ) {
   return (
-    'cx-pending-download:' +
+    'ck-pending-download:' +
     String(url || '')
   );
 }
@@ -183,7 +183,7 @@ function handleU1DeterminingFilename(
         chrome.runtime.lastError
       ) {
         console.warn(
-          '[CX Extension] forced filename state read failed:',
+          '[CK Extension] forced filename state read failed:',
           chrome.runtime.lastError.message
         );
 
@@ -231,7 +231,7 @@ function handleU1DeterminingFilename(
 
       if (!expectedFilename) {
         console.warn(
-          '[CX Extension] forced filename is empty'
+          '[CK Extension] forced filename is empty'
         );
 
         suggest();
@@ -295,7 +295,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
                 .lastError.message;
 
             console.warn(
-              '[CX Extension] download failed:',
+              '[CK Extension] download failed:',
               error
             );
 
@@ -385,7 +385,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               );
 
               console.warn(
-                '[CX Extension] download failed:',
+                '[CK Extension] download failed:',
                 error
               );
 
@@ -423,7 +423,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               .lastError.message;
 
           console.warn(
-            '[CX Extension] forced filename state could not be stored:',
+            '[CK Extension] forced filename state could not be stored:',
             storageError
           );
 
@@ -541,7 +541,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
             : String(error);
 
         console.warn(
-          '[CX Extension] Firefox download failed:',
+          '[CK Extension] Firefox download failed:',
           message
         );
 

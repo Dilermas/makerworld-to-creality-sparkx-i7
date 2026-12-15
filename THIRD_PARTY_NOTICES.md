@@ -15,8 +15,8 @@ o MakerWorld (`content.js`, `injected.js`), o download do arquivo convertido
 de diagnóstico e relatório de erro (`converter.js`, `u1_error_report.js`), a
 página de opções e a estrutura do motor de conversão.
 
-O motor foi adaptado para a Creality SPARKX i7 (`cx_engine.js`); os dados de
-perfil (`assets/cx`) e a ferramenta que os gera (`tools/gerar_perfis.py`) foram
+O motor foi adaptado para as impressoras Creality (`ck_engine.js`); os dados de
+perfil (`assets/ck`) e a ferramenta que os gera (`tools/gerar_perfis.py`) foram
 escritos para este projeto.
 
 ## bambu-to-snapmaker-u1
@@ -35,7 +35,7 @@ distribuído **gratuitamente e sem fins comerciais**.
 
 ## Perfis do Creality Print
 
-Os arquivos em `assets/cx` são gerados pelo próprio Creality Print
+Os arquivos em `assets/ck` são gerados pelo próprio Creality Print
 (Creality), a partir dos perfis de sistema que o acompanham; o fatiador deriva
 do Bambu Studio / OrcaSlicer (AGPL-3.0). Eles descrevem configurações de
 impressão; nenhum código do fatiador é incluído.

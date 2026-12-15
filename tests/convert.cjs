@@ -4,16 +4,22 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 const JSZip = require(path.join(root, 'lib', 'jszip.min.js'));
-const { convertToSparcxI7 } = require(path.join(root, 'cx_engine.js'));
+const { convertProject } = require(path.join(root, 'ck_engine.js'));
 
-const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const opts = {};
+const raw = process.argv.slice(2);
+for (const [flag, key] of [['--modelo', 'printerModel'], ['--bico', 'nozzle']]) {
+  const i = raw.indexOf(flag);
+  if (i >= 0) { opts[key] = raw[i + 1]; raw.splice(i, 2); }
+}
+const args = raw.filter(a => !a.startsWith('--'));
 const asJson = process.argv.includes('--json');
 if (!args[0]) { console.error('uso: node tests/convert.cjs entrada.3mf [saida.3mf] [--json]'); process.exit(2); }
 const input = args[0];
-const output = args[1] || input.replace(/\.3mf$/i, '') + '-SPARKXi7.3mf';
+const output = args[1] || input.replace(/\.3mf$/i, '') + '-convertido.3mf';
 const loadJson = async rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
 
-convertToSparcxI7(fs.readFileSync(input), {}, { JSZip, loadJson }).then(({ bytes, report }) => {
+convertProject(fs.readFileSync(input), opts, { JSZip, loadJson }).then(({ bytes, report }) => {
   fs.writeFileSync(output, Buffer.from(bytes));
   if (asJson) { console.log(JSON.stringify(report)); return; }
   console.log('origem  :', report.source.printer, '|', report.source.printProfile);

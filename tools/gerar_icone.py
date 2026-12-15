@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os icones da extensao: marca do Creality Print em cima, "3MF -> i7" embaixo.
+"""Gera os icones da extensao: marca do Creality Print em cima, "3MF -> cubo" embaixo.
 
     python3 tools/gerar_icone.py [pasta_de_saida]
 
@@ -42,9 +42,19 @@ d.polygon([(fx + fw - c, y0), (fx + fw, y0 + c), (fx + fw - c, y0 + c)], fill=(1
 d.text((fx + fw / 2, y0 + fh - 70), '3MF', font=small, fill=(0, 0, 0, 255), anchor='mm')
 ay = y0 + fh / 2
 d.line([(360, ay), (500, ay)], fill=W, width=44); d.polygon([(480, ay - 75), (570, ay), (480, ay + 75)], fill=W)
-d.text((775, ay + 6), 'i7', font=big, fill=W, anchor='mm')
+# cubo (a extensao serve varios modelos da marca)
+import math
+cx, cy, R = 775, ay, 150
+P = [(cx + R * math.cos(math.radians(a)), cy + R * math.sin(math.radians(a))) for a in (-90, -30, 30, 90, 150, 210)]
+d.line(P + [P[0]], fill=W, width=34, joint='curve')
+for q in (P[1], P[3], P[5]):
+    d.line([(cx, cy), q], fill=W, width=34)
+for q in P + [(cx, cy)]:
+    d.ellipse([q[0] - 17, q[1] - 17, q[0] + 17, q[1] + 17], fill=W)
 
 os.makedirs(out, exist_ok=True)
+if len(sys.argv) > 2:
+    img.save(sys.argv[2])       # icone grande, para as imagens da loja
 for s in (16, 32, 48, 128):
     img.resize((s, s), Image.LANCZOS).save(os.path.join(out, f'icon{s}.png'))
 sh = Image.new('RGB', (760, 540), (60, 62, 66)); a = img.resize((512, 512), Image.LANCZOS); sh.paste(a, (14, 14), a)

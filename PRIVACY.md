@@ -1,6 +1,6 @@
 # Privacidade / Privacy
 
-**MakerWorld to Creality SPARKX i7**
+**MakerWorld to Creality**
 
 ## Português
 

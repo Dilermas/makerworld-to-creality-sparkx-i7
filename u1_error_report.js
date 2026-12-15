@@ -1,4 +1,4 @@
-// MakerWorld → Creality SPARKX i7 conversion error report (herdado do MakerWorld to Snapmaker U1).
+// MakerWorld → Creality conversion error report (herdado do MakerWorld to Snapmaker U1).
 //
 // This module contains only presentation and report formatting.
 //
@@ -307,7 +307,7 @@ function buildU1ErrorReportText(
     );
 
   const lines = [
-    'MakerWorld to Creality SPARKX i7 — Error Report',
+    'MakerWorld to Creality — Error Report',
     '',
     `Extension version: ${report.environment.converterVersion}`,
     `Browser: ${report.environment.browser}`,
@@ -531,7 +531,7 @@ function logU1ConversionError(
     report.summary.code;
 
   console.error(
-    `[CX Extension] Conversion failed · ${code}`
+    `[CK Extension] Conversion failed · ${code}`
   );
 
   console.error(
@@ -540,12 +540,12 @@ function logU1ConversionError(
 
   if (report.summary.userAction) {
     console.info(
-      `[CX Extension] Suggested action: ${report.summary.userAction}`
+      `[CK Extension] Suggested action: ${report.summary.userAction}`
     );
   }
 
   console.groupCollapsed(
-    `[CX Error Report] ${code} · ${report.summary.stageLabel}`
+    `[CK Error Report] ${code} · ${report.summary.stageLabel}`
   );
 
   console.log(
@@ -642,7 +642,7 @@ function logU1ConversionError(
     );
 
   console.groupCollapsed(
-    `[CX Copy-Ready Report] ${code}`
+    `[CK Copy-Ready Report] ${code}`
   );
 
   console.log(

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MakerWorld to Creality SPARKX i7</title>
+  <title>MakerWorld to Creality</title>
   <link rel="icon" href="assets/icons/icon32.png">
   <link rel="stylesheet" href="options.css">
 </head>
@@ -11,8 +11,8 @@
   <header class="top">
     <img src="assets/icons/icon128.png" alt="" width="56" height="56">
     <div>
-      <h1>MakerWorld to Creality SPARKX i7</h1>
-      <p class="sub" data-i18n="subtitle">Converte perfis do MakerWorld e projetos do Bambu Studio em projetos do Creality Print para a SPARKX i7.</p>
+      <h1>MakerWorld to Creality</h1>
+      <p class="sub" data-i18n="subtitle">Converte perfis do MakerWorld e projetos do Bambu Studio em projetos do Creality Print para a sua impressora Creality. Escolha o modelo abaixo.</p>
     </div>
     <span class="version" id="version"></span>
   </header>
@@ -22,13 +22,13 @@
       <h2 data-i18n="printerTitle">Impressora</h2>
       <div class="grid">
         <label class="field">
+          <span data-i18n="model">Modelo</span>
+          <select id="printerModel"></select>
+        </label>
+        <label class="field">
           <span data-i18n="nozzle">Bico</span>
           <select id="nozzle">
             <option value="auto" data-i18n="nozzleAuto">Igual ao do projeto (padrão 0.4)</option>
-            <option value="0.2">0.2 mm</option>
-            <option value="0.4">0.4 mm</option>
-            <option value="0.6">0.6 mm</option>
-            <option value="0.8">0.8 mm</option>
           </select>
         </label>
       </div>
@@ -41,13 +41,13 @@
           <input type="radio" name="printProfileMode" value="preserve">
           <span>
             <b data-i18n="preserveTitle">Manter o perfil do autor</b> <em class="tag" data-i18n="recommended">recomendado</em><br>
-            <small data-i18n="preserveHelp">Usa o perfil Standard da SPARKX i7 com a mesma altura de camada do projeto e aplica por cima tudo o que o autor mudou.</small>
+            <small data-i18n="preserveHelp">Usa o perfil Standard da impressora com a mesma altura de camada do projeto e aplica por cima tudo o que o autor mudou.</small>
           </span>
         </label>
         <label class="radio">
           <input type="radio" name="printProfileMode" value="force">
           <span>
-            <b data-i18n="forceTitle">Sempre usar este perfil da SPARKX i7:</b>
+            <b data-i18n="forceTitle">Sempre usar este perfil:</b>
             <select id="forcedLayerHeight"></select>
           </span>
         </label>
@@ -56,7 +56,7 @@
         <input type="checkbox" id="keepAuthorSettings">
         <span>
           <b data-i18n="keepAuthorTitle">Aplicar os ajustes do autor</b><br>
-          <small data-i18n="keepAuthorHelp">Qualidade, resistência (paredes, preenchimento, topo/fundo), suporte, velocidades, costura e demais ajustes que o autor mudou no projeto. Temperaturas, ventoinhas, retração, torre de purga e acelerações ficam sempre com os valores de fábrica da SPARKX i7.</small>
+          <small data-i18n="keepAuthorHelp">Qualidade, resistência (paredes, preenchimento, topo/fundo), suporte, velocidades, costura e demais ajustes que o autor mudou no projeto. Temperaturas, ventoinhas, retração, torre de purga e acelerações ficam sempre com os valores de fábrica da impressora.</small>
         </span>
       </label>
     </section>
@@ -76,7 +76,7 @@
       <label class="check">
         <input type="checkbox" id="fixPlatePositions">
         <span><b data-i18n="platesTitle">Reposicionar placas</b><br>
-        <small data-i18n="platesHelp">Quando o projeto foi feito para uma mesa de outro tamanho (A1 mini, H2D, H2S…), leva cada placa para a mesa de 260 × 260 mm da SPARKX i7.</small></span>
+        <small data-i18n="platesHelp">Quando o projeto foi feito para uma mesa de outro tamanho (A1 mini, H2D, H2S…), leva cada placa para a mesa do modelo escolhido.</small></span>
       </label>
       <label class="check">
         <input type="checkbox" id="forceExcludeObject">
@@ -118,9 +118,9 @@
   </footer>
 
   <script src="lib/jszip.min.js"></script>
-  <script src="cx_settings.js"></script>
+  <script src="ck_settings.js"></script>
   <script src="u1_download_settings.js"></script>
-  <script src="cx_engine.js"></script>
+  <script src="ck_engine.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

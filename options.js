@@ -6,18 +6,18 @@
   const PT = /^pt/i.test(navigator.language || '');
 
   const EN = {
-    subtitle: 'Converts MakerWorld profiles and Bambu Studio projects into Creality Print projects for the SPARKX i7.',
-    printerTitle: 'Printer', nozzle: 'Nozzle', nozzleAuto: 'Same as the project (default 0.4)',
+    subtitle: 'Converts MakerWorld profiles and Bambu Studio projects into Creality Print projects for your Creality printer. Pick the model below.',
+    printerTitle: 'Printer', model: 'Model', nozzle: 'Nozzle', nozzleAuto: 'Same as the project (default 0.4)',
     processTitle: 'Print profile', recommended: 'recommended',
-    preserveTitle: "Keep the author's profile", preserveHelp: 'Uses the SPARKX i7 Standard profile with the same layer height as the project and applies everything the author changed on top.',
-    forceTitle: 'Always use this SPARKX i7 profile:',
+    preserveTitle: "Keep the author's profile", preserveHelp: 'Uses the printer Standard profile with the same layer height as the project and applies everything the author changed on top.',
+    forceTitle: 'Always use this profile:',
     keepAuthorTitle: "Apply the author's settings",
-    keepAuthorHelp: 'Quality, strength (walls, infill, top/bottom), supports, speeds, seam and the other settings changed by the author. Temperatures, fans, retraction, prime tower and accelerations always stay at the SPARKX i7 factory values.',
+    keepAuthorHelp: 'Quality, strength (walls, infill, top/bottom), supports, speeds, seam and the other settings changed by the author. Temperatures, fans, retraction, prime tower and accelerations always stay at the printer factory values.',
     filamentTitle: 'Filaments',
     filamentHelp: "The author's project references Bambu filament profiles, which Creality Print does not have. Each filament keeps the author's color and gets the Creality profile for the same material (PLA, PLA Silk, PLA Matte, PETG, TPU…). Swap in your own filament in the slicer.",
     padTitle: 'Fill up to 4 filaments', padHelp: "One per CFS slot. When off, the project keeps only the author's colors.",
     adjustTitle: 'Automatic adjustments', platesTitle: 'Reposition plates',
-    platesHelp: 'When the project was made for a different bed size (A1 mini, H2D, H2S…), moves each plate to the 260 × 260 mm SPARKX i7 bed.',
+    platesHelp: 'When the project was made for a different bed size (A1 mini, H2D, H2S…), moves each plate to the bed of the chosen model.',
     excludeTitle: 'Enable “Exclude object”', excludeHelp: 'Lets you cancel a single part mid-print from the printer screen.',
     downloadTitle: 'Converted file download', downloadMethod: 'Method', dlStandard: 'Standard',
     dlForce: 'Force filename (Chrome API)', dlNative: 'Native HTML download',
@@ -37,7 +37,7 @@
     source: 'Origem', target: 'Destino', printer: 'Impressora', process: 'Perfil de processo',
     filaments: 'Filamentos', slot: 'Filamento', preset: 'Perfil', color: 'Cor', from: 'No projeto original',
     padded: '(completado)', authorSettings: 'Ajustes do autor aplicados', none: 'nenhum',
-    kept: 'Mantidos da SPARKX i7 (dependem da máquina)', actions: 'Ajustes automáticos', open: 'Abra o arquivo no Creality Print, confira e fatie.',
+    kept: 'Mantidos da impressora (dependem da máquina)', actions: 'Ajustes automáticos', open: 'Abra o arquivo no Creality Print, confira e fatie.',
     layer: 'camada',
   } : {
     saved: 'Settings saved',
@@ -48,7 +48,7 @@
     source: 'Source', target: 'Target', printer: 'Printer', process: 'Process profile',
     filaments: 'Filaments', slot: 'Filament', preset: 'Profile', color: 'Color', from: 'In the original project',
     padded: '(filled)', authorSettings: "Author's settings applied", none: 'none',
-    kept: 'Kept from the SPARKX i7 (machine dependent)', actions: 'Automatic adjustments', open: 'Open the file in Creality Print, review and slice.',
+    kept: 'Kept from the printer (machine dependent)', actions: 'Automatic adjustments', open: 'Open the file in Creality Print, review and slice.',
     layer: 'layer',
   };
 
@@ -62,7 +62,7 @@
 
   const $ = id => document.getElementById(id);
   const storage = chrome.storage.sync;
-  let settings = { ...CX_SETTING_DEFAULTS };
+  let settings = { ...CK_SETTING_DEFAULTS };
   let index = null;
 
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;
@@ -71,6 +71,16 @@
     const r = await fetch(chrome.runtime.getURL(rel));
     if (!r.ok) throw new Error(`${rel}: HTTP ${r.status}`);
     return r.json();
+  }
+
+  // cada familia de modelos tem a sua pasta de perfis
+  async function loadIndex() {
+    try {
+      index = await loadJson('assets/ck/' + ckBrandModel(settings.printerModel).family + '/index.json');
+    } catch (e) {
+      console.error(e);
+      index = null;
+    }
   }
 
   function machineNameFor(model, nozzle) {
@@ -82,7 +92,7 @@
     const select = $('forcedLayerHeight');
     const machine = machineNameFor(settings.printerModel, settings.nozzle);
     const processes = (index?.processes || [])
-      .filter(p => p.compatiblePrinters.includes(machine) && p.standard)
+      .filter(p => p.compatiblePrinters.includes(machine) && p.standard !== false)
       .sort((a, b) => Number(a.layerHeight) - Number(b.layerHeight));
     select.replaceChildren(...processes.map(p => {
       const o = document.createElement('option');
@@ -94,9 +104,27 @@
     if ([...select.options].some(o => o.value === wanted)) select.value = wanted;
   }
 
+  // so os bicos que o modelo escolhido tem
+  function fillNozzleOptions() {
+    const select = $('nozzle');
+    const have = [...new Set((index?.machines || []).filter(m => m.model === settings.printerModel).map(m => m.nozzle))]
+      .sort((a, b) => Number(a) - Number(b));
+    [...select.options].forEach(o => { if (o.value !== 'auto') o.remove(); });
+    for (const n of have) {
+      const o = document.createElement('option');
+      o.value = n;
+      o.textContent = n + ' mm';
+      select.append(o);
+    }
+    if (settings.nozzle !== 'auto' && !have.includes(settings.nozzle)) settings.nozzle = 'auto';
+  }
+
   function render() {
+    $('printerModel').value = settings.printerModel;
+    fillNozzleOptions();
     $('nozzle').value = settings.nozzle;
     document.querySelectorAll('input[name=printProfileMode]').forEach(r => { r.checked = r.value === settings.printProfileMode; });
+    document.querySelectorAll('input[name=filamentPresetMode]').forEach(r => { r.checked = r.value === settings.filamentPresetMode; });
     $('keepAuthorSettings').checked = settings.keepAuthorSettings !== false;
     $('padFilaments').checked = settings.padFilaments === true;
     $('fixPlatePositions').checked = settings.fixPlatePositions !== false;
@@ -118,7 +146,14 @@
   }
 
   function bind() {
+    $('printerModel').addEventListener('change', async e => {
+      settings.printerModel = e.target.value;
+      await loadIndex();
+      fillNozzleOptions();
+      save({ printerModel: e.target.value, nozzle: settings.nozzle }).then(render);
+    });
     $('nozzle').addEventListener('change', e => { save({ nozzle: e.target.value }).then(fillLayerOptions); });
+    document.querySelectorAll('input[name=filamentPresetMode]').forEach(r => r.addEventListener('change', () => save({ filamentPresetMode: r.value })));
     $('forcedLayerHeight').addEventListener('change', e => save({ forcedLayerHeight: e.target.value, printProfileMode: 'force' }).then(render));
     document.querySelectorAll('input[name=printProfileMode]').forEach(r => r.addEventListener('change', () => save({ printProfileMode: r.value })));
     for (const id of ['keepAuthorSettings', 'padFilaments', 'fixPlatePositions', 'forceExcludeObject']) {
@@ -214,12 +249,12 @@
     showResult('', [el('p', {}, MSG.converting, ' ', file.name)]);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const { bytes: out, report } = await CXEngine.convertToSparcxI7(bytes, settings, { JSZip, loadJson });
-      const suffix = '-SPARKXi7.3mf';
+      const { bytes: out, report } = await CKEngine.convertProject(bytes, settings, { JSZip, loadJson });
+      const suffix = '-' + ckBrandModel(settings.printerModel).label.replace(/\s+/g, '') + '.3mf';
       const outName = file.name.replace(/\.3mf$/i, '').replace(/[\\/:*?"<>|]+/g, '_') + suffix;
       await downloadBytes(out, outName);
       showResult('ok', reportNodes(report, outName));
-      console.log('[CX Converter] report', report);
+      console.log('[CK Converter] report', report);
     } catch (err) {
       console.error(err);
       showResult('err', [el('h3', {}, MSG.failed), el('p', {}, String(err?.message || err))]);
@@ -231,12 +266,14 @@
   // ---------------------------------------------------------------- inicio
 
   (async () => {
-    settings = await storage.get(CX_SETTING_DEFAULTS);
-    try {
-      index = await loadJson('assets/cx/index.json');
-    } catch (e) {
-      console.error(e);
-    }
+    settings = await storage.get(CK_SETTING_DEFAULTS);
+    $('printerModel').replaceChildren(...CK_BRAND.models.map(m => {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = `${m.label} (${m.bed})`;
+      return o;
+    }));
+    await loadIndex();
     render();
     bind();
   })();

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>MakerWorld to Creality</title>
+  <style>
+    body { margin: 0; padding: 14px 16px; width: 250px; font: 14px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #222; }
+    h1 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    label { display: block; font-size: 12px; color: #666; margin-bottom: 4px; }
+    select { width: 100%; padding: 7px 8px; font: inherit; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
+    p { margin: 10px 0 0; font-size: 12px; color: #666; }
+    a { color: rgb(0,140,0); cursor: pointer; text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <h1><img src="assets/icons/icon32.png" width="20" height="20" alt=""><span id="brand">Creality</span></h1>
+  <label for="printerModel" id="lblModel">Minha impressora</label>
+  <select id="printerModel"></select>
+  <p id="saved">&nbsp;</p>
+  <p><a id="more">Mais opções</a></p>
+  <script src="ck_settings.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
