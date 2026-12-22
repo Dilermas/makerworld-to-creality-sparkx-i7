@@ -21,6 +21,9 @@
 
   'use strict';
 
+  const TEXT = root.MWText ||
+    (typeof require === 'function' ? require('./mw_text.js') : null);
+
   const ENGINE_VERSION = '1.0.0';
 
   const DEFAULT_OPTIONS = Object.freeze({
@@ -711,6 +714,22 @@
     }
     modelXml = rewriteModelHeader(modelXml, meta);
     if (modelSettingsXml) modelSettingsXml = rewriteModelSettings(modelSettingsXml, n, null);
+    // texto 3D do Bambu Studio -> texto editavel no fatiador de destino
+    if (modelSettingsXml && TEXT && options.editableText !== false) {
+      try {
+        const texts = await TEXT.translateTexts(modelSettingsXml, modelXml, async rel => {
+          const f = zip.file(rel);
+          return f ? f.async('string') : null;
+        }, { platform: options.platform });
+        if (texts.converted) {
+          modelSettingsXml = texts.xml;
+          report.actions.push(`Texto 3D do autor convertido para edição no Creality Print (${texts.converted} texto(s)).`);
+        }
+        report.texts = { converted: texts.converted, skipped: texts.skipped };
+      } catch (e) {
+        report.texts = { converted: 0, skipped: 0, error: String(e && e.message || e) };
+      }
+    }
 
     const out = new JSZip();
     const removed = [];
